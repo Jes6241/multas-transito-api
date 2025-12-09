@@ -28,9 +28,9 @@ app.get('/', (req, res) => {
       multas: '/api/multas',
       vehiculos: '/api/vehiculos',
       pagos: '/api/pagos',
-      auth: ['/api/auth/login', '/api/auth/register']  // ✅ BIEN - como array
+      auth: ['/api/auth/login', '/api/auth/register']
     }
-  })
+  });
 });
 
 // =============================================
@@ -68,7 +68,7 @@ app.post('/api/auth/login', async (req, res) => {
       user: {
         id: usuario.id,
         nombre: usuario.nombre,
-        email: usuario.email,
+        email:  usuario.email,
         telefono: usuario.telefono,
         rol: usuario.rol
       },
@@ -81,11 +81,11 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // Registro
-app.post('/api/auth/register', async (req, res) => {
+app. post('/api/auth/register', async (req, res) => {
   try {
     const { nombre, email, password, telefono } = req.body;
 
-    if (!nombre || !email || ! password) {
+    if (!nombre || ! email || !password) {
       return res.status(400).json({
         success: false,
         message: 'Nombre, email y contraseña son requeridos'
@@ -113,8 +113,8 @@ app.post('/api/auth/register', async (req, res) => {
         email,
         password,
         telefono:  telefono || null,
-        rol: 'usuario',
-        activo:  true
+        rol: 'ciudadano',
+        activo: true
       })
       .select()
       .single();
@@ -123,7 +123,7 @@ app.post('/api/auth/register', async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Usuario registrado exitosamente'
+      message:  'Usuario registrado exitosamente'
     });
   } catch (error) {
     console. error('Error registro:', error);
@@ -205,7 +205,7 @@ app.get('/api/multas/folio/:folio', async (req, res) => {
 // Crear nueva multa
 app. post('/api/multas', async (req, res) => {
   try {
-    const { placa, tipo_infraccion, descripcion, monto, descuento, direccion, latitud, longitud, agente_id } = req.body;
+    const { placa, tipo_infraccion, descripcion, monto, descuento, direccion, latitud, longitud, agente_id } = req. body;
 
     // Buscar o crear vehículo
     let { data: vehiculo } = await supabase
@@ -230,7 +230,7 @@ app. post('/api/multas', async (req, res) => {
     const fecha_vencimiento = new Date();
     fecha_vencimiento.setDate(fecha_vencimiento.getDate() + 30);
 
-    const { data: multa, error } = await supabase
+    const { data:  multa, error } = await supabase
       .from('multas')
       .insert({
         folio,
@@ -273,24 +273,24 @@ app.get('/api/vehiculos/: placa', async (req, res) => {
       .single();
 
     if (error) {
-      return res. status(404).json({ success: false, error: 'Vehículo no encontrado' });
+      return res.status(404).json({ success: false, error:  'Vehículo no encontrado' });
     }
 
     const adeudo = vehiculo.multas
-      ?.filter(m => m.estatus === 'pendiente')
+      ?. filter(m => m.estatus === 'pendiente')
       .reduce((sum, m) => sum + parseFloat(m.monto_final || 0), 0) || 0;
 
-    res.json({
+    res. json({
       success: true,
       vehiculo,
       resumen: {
         total_multas:  vehiculo.multas?. length || 0,
-        multas_pendientes:  vehiculo.multas?. filter(m => m.estatus === 'pendiente').length || 0,
+        multas_pendientes: vehiculo.multas?. filter(m => m.estatus === 'pendiente').length || 0,
         adeudo_total: adeudo
       }
     });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error:  error.message });
   }
 });
 
@@ -303,7 +303,7 @@ app.post('/api/pagos', async (req, res) => {
     const { multa_id, metodo_pago } = req.body;
 
     const { data: multa } = await supabase
-      .from('multas')
+      . from('multas')
       .select('*')
       .eq('id', multa_id)
       .eq('estatus', 'pendiente')
@@ -330,11 +330,11 @@ app.post('/api/pagos', async (req, res) => {
 
     if (error) throw error;
 
-    await supabase. from('multas').update({ estatus: 'pagada' }).eq('id', multa_id);
+    await supabase. from('multas').update({ estatus:  'pagada' }).eq('id', multa_id);
 
     res.json({ success: true, message: 'Pago procesado', pago, comprobante: numero_comprobante });
   } catch (error) {
-    res.status(500).json({ success: false, error: error. message });
+    res. status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -342,7 +342,7 @@ app.post('/api/pagos', async (req, res) => {
 // 404
 // =============================================
 app.use((req, res) => {
-  res.status(404).json({ success: false, error: 'Ruta no encontrada' });
+  res. status(404).json({ success: false, error: 'Ruta no encontrada' });
 });
 
 // =============================================
@@ -355,6 +355,6 @@ app.listen(PORT, () => {
   console.log('🚗 ================================');
   console.log('   API MULTAS DE TRÁNSITO');
   console.log('🚗 ================================');
-  console.log(`📍 Puerto: ${PORT}`);
+  console.log(`📍 Puerto:  ${PORT}`);
   console.log('🚗 ================================');
 });
