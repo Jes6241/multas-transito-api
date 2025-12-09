@@ -20,16 +20,116 @@ const supabase = createClient(
 // RUTA PRINCIPAL
 // =============================================
 app.get('/', (req, res) => {
-  res.json({
+  res. json({
     status: 'ok',
     message:  '🚗 API Multas de Tránsito funcionando',
     version: '1.0.0',
     endpoints: {
       multas: '/api/multas',
       vehiculos: '/api/vehiculos',
-      pagos: '/api/pagos'
+      pagos: '/api/pagos',
+      auth: '/api/auth/login, /api/auth/register'
     }
   });
+});
+
+// =============================================
+// RUTAS DE AUTENTICACIÓN
+// =============================================
+
+// Login
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message:  'Email y contraseña son requeridos'
+      });
+    }
+
+    const { data:  usuario, error } = await supabase
+      . from('usuarios')
+      .select('*')
+      .eq('email', email)
+      .eq('password', password)
+      .eq('activo', true)
+      .single();
+
+    if (error || !usuario) {
+      return res.status(401).json({
+        success: false,
+        message:  'Credenciales incorrectas'
+      });
+    }
+
+    res. json({
+      success: true,
+      user: {
+        id: usuario.identificacion,
+        nombre: usuario.nombre,
+        email: usuario.email,
+        telefono: usuario. telefono,
+        rol: usuario.rol
+      },
+      token: 'token-' + Date. now()
+    });
+  } catch (error) {
+    console.error('Error login:', error);
+    res.status(500).json({ success: false, message:  'Error del servidor' });
+  }
+});
+
+// Registro
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const { nombre, email, password, telefono } = req. body;
+
+    if (!nombre || !email || ! password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Nombre, email y contraseña son requeridos'
+      });
+    }
+
+    // Verificar si ya existe
+    const { data:  existe } = await supabase
+      . from('usuarios')
+      .select('identificacion')
+      .eq('email', email)
+      .single();
+
+    if (existe) {
+      return res.status(400).json({
+        success: false,
+        message: 'El email ya está registrado'
+      });
+    }
+
+    const { data:  usuario, error } = await supabase
+      .from('usuarios')
+      .insert({
+        nombre,
+        email,
+        password,
+        telefono: telefono || null,
+        rol: 'usuario',
+        activo: true
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.status(201).json({
+      success: true,
+      message: 'Usuario registrado exitosamente'
+    });
+  } catch (error) {
+    console.error('Error registro:', error);
+    res.status(500).json({ success: false, message: 'Error del servidor' });
+  }
 });
 
 // =============================================
@@ -39,7 +139,7 @@ app.get('/', (req, res) => {
 // Obtener todas las multas
 app.get('/api/multas', async (req, res) => {
   try {
-    const { data:  multas, error } = await supabase
+    const { data: multas, error } = await supabase
       . from('multas')
       .select('*, vehiculos(placa, marca, modelo), pagos(*)')
       .order('created_at', { ascending: false })
@@ -49,14 +149,14 @@ app.get('/api/multas', async (req, res) => {
 
     res.json({ success: true, total: multas.length, multas });
   } catch (error) {
-    res.status(500).json({ success: false, error: error. message });
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
 // Buscar multas por placa
 app.get('/api/multas/placa/:placa', async (req, res) => {
   try {
-    const { placa } = req. params;
+    const { placa } = req.params;
 
     const { data:  vehiculo } = await supabase
       .from('vehiculos')
@@ -65,11 +165,11 @@ app.get('/api/multas/placa/:placa', async (req, res) => {
       .single();
 
     if (!vehiculo) {
-      return res.status(404).json({ success: false, error:  'Vehículo no encontrado' });
+      return res.status(404).json({ success: false, error: 'Vehículo no encontrado' });
     }
 
     const { data: multas, error } = await supabase
-      . from('multas')
+      .from('multas')
       .select('*, evidencias(*), pagos(*)')
       .eq('vehiculo_id', vehiculo.id)
       .order('created_at', { ascending: false });
@@ -132,7 +232,7 @@ app. post('/api/multas', async (req, res) => {
     fecha_vencimiento.setDate(fecha_vencimiento.getDate() + 30);
 
     const { data: multa, error } = await supabase
-      . from('multas')
+      .from('multas')
       .insert({
         folio,
         vehiculo_id: vehiculo.id,
@@ -185,13 +285,13 @@ app.get('/api/vehiculos/: placa', async (req, res) => {
       success: true,
       vehiculo,
       resumen: {
-        total_multas: vehiculo.multas?. length || 0,
+        total_multas:  vehiculo.multas?. length || 0,
         multas_pendientes:  vehiculo.multas?. filter(m => m.estatus === 'pendiente').length || 0,
         adeudo_total: adeudo
       }
     });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error:  error.message });
   }
 });
 
@@ -214,7 +314,7 @@ app.post('/api/pagos', async (req, res) => {
       return res.status(404).json({ success: false, error: 'Multa no encontrada o ya pagada' });
     }
 
-    const numero_comprobante = 'COMP-' + Date.now();
+    const numero_comprobante = 'COMP-' + Date. now();
 
     const { data:  pago, error } = await supabase
       .from('pagos')
@@ -249,7 +349,7 @@ app.use((req, res) => {
 // =============================================
 // INICIAR SERVIDOR
 // =============================================
-const PORT = process. env.PORT || 3000;
+const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
   console.log('');
