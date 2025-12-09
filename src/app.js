@@ -28,9 +28,9 @@ app.get('/', (req, res) => {
       multas: '/api/multas',
       vehiculos: '/api/vehiculos',
       pagos: '/api/pagos',
-      auth: '/api/auth/login, /api/auth/register'
+      auth: ['/api/auth/login', '/api/auth/register']  // ✅ BIEN - como array
     }
-  });
+  })
 });
 
 // =============================================
