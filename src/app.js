@@ -20,9 +20,9 @@ const supabase = createClient(
 // RUTA PRINCIPAL
 // =============================================
 app.get('/', (req, res) => {
-  res. json({
+  res.json({
     status: 'ok',
-    message:  '🚗 API Multas de Tránsito funcionando',
+    message: '🚗 API Multas de Tránsito funcionando',
     version: '1.0.0',
     endpoints: {
       multas: '/api/multas',
@@ -45,16 +45,15 @@ app.post('/api/auth/login', async (req, res) => {
     if (!email || !password) {
       return res.status(400).json({
         success: false,
-        message:  'Email y contraseña son requeridos'
+        message: 'Email y contraseña son requeridos'
       });
     }
 
     const { data:  usuario, error } = await supabase
-      . from('usuarios')
+      .from('usuarios')
       .select('*')
       .eq('email', email)
       .eq('password', password)
-      .eq('activo', true)
       .single();
 
     if (error || !usuario) {
@@ -64,27 +63,27 @@ app.post('/api/auth/login', async (req, res) => {
       });
     }
 
-    res. json({
+    res.json({
       success: true,
       user: {
-        id: usuario.identificacion,
+        id: usuario.id,
         nombre: usuario.nombre,
         email: usuario.email,
-        telefono: usuario. telefono,
+        telefono: usuario.telefono,
         rol: usuario.rol
       },
-      token: 'token-' + Date. now()
+      token: 'token-' + Date.now()
     });
   } catch (error) {
     console.error('Error login:', error);
-    res.status(500).json({ success: false, message:  'Error del servidor' });
+    res.status(500).json({ success: false, message: 'Error del servidor' });
   }
 });
 
 // Registro
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const { nombre, email, password, telefono } = req. body;
+    const { nombre, email, password, telefono } = req.body;
 
     if (!nombre || !email || ! password) {
       return res.status(400).json({
@@ -94,9 +93,9 @@ app.post('/api/auth/register', async (req, res) => {
     }
 
     // Verificar si ya existe
-    const { data:  existe } = await supabase
-      . from('usuarios')
-      .select('identificacion')
+    const { data: existe } = await supabase
+      .from('usuarios')
+      .select('id')
       .eq('email', email)
       .single();
 
@@ -107,15 +106,15 @@ app.post('/api/auth/register', async (req, res) => {
       });
     }
 
-    const { data:  usuario, error } = await supabase
-      .from('usuarios')
+    const { data: usuario, error } = await supabase
+      . from('usuarios')
       .insert({
         nombre,
         email,
         password,
-        telefono: telefono || null,
+        telefono:  telefono || null,
         rol: 'usuario',
-        activo: true
+        activo:  true
       })
       .select()
       .single();
@@ -127,7 +126,7 @@ app.post('/api/auth/register', async (req, res) => {
       message: 'Usuario registrado exitosamente'
     });
   } catch (error) {
-    console.error('Error registro:', error);
+    console. error('Error registro:', error);
     res.status(500).json({ success: false, message: 'Error del servidor' });
   }
 });
@@ -206,7 +205,7 @@ app.get('/api/multas/folio/:folio', async (req, res) => {
 // Crear nueva multa
 app. post('/api/multas', async (req, res) => {
   try {
-    const { placa, tipo_infraccion, descripcion, monto, descuento, direccion, latitud, longitud, agente_id } = req. body;
+    const { placa, tipo_infraccion, descripcion, monto, descuento, direccion, latitud, longitud, agente_id } = req.body;
 
     // Buscar o crear vehículo
     let { data: vehiculo } = await supabase
@@ -291,7 +290,7 @@ app.get('/api/vehiculos/: placa', async (req, res) => {
       }
     });
   } catch (error) {
-    res.status(500).json({ success: false, error:  error.message });
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -314,7 +313,7 @@ app.post('/api/pagos', async (req, res) => {
       return res.status(404).json({ success: false, error: 'Multa no encontrada o ya pagada' });
     }
 
-    const numero_comprobante = 'COMP-' + Date. now();
+    const numero_comprobante = 'COMP-' + Date.now();
 
     const { data:  pago, error } = await supabase
       .from('pagos')
