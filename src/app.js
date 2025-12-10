@@ -1,15 +1,20 @@
 const express = require('express');
 const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
-require('dotenv').config();
+
+// Cargar . env solo en desarrollo
+if (process.env.NODE_ENV !== 'production') {
+  require('dotenv').config();
+}
 
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 
+// Conectar a Supabase
 const supabase = createClient(
   process.env. SUPABASE_URL,
-  process.env.SUPABASE_KEY
+  process.env.SUPABASE_SERVICE_KEY
 );
 
 // =============================================
@@ -20,7 +25,7 @@ app.post('/api/auth/login', async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const { data: usuario, error } = await supabase
+    const { data:  usuario, error } = await supabase
       .from('usuarios')
       .select('*')
       .eq('email', email)
@@ -70,7 +75,7 @@ app.post('/api/auth/register', async (req, res) => {
 
     res.json({ success: true, user: usuario });
   } catch (error) {
-    res.status(500).json({ success: false, error:  error.message });
+    res. status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -93,7 +98,7 @@ app.get('/api/multas', async (req, res) => {
 
     res.json({ success: true, total:  multas.length, multas });
   } catch (error) {
-    res. status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -170,7 +175,7 @@ app.post('/api/multas', async (req, res) => {
       fotos
     } = req. body;
 
-    const folio = `MUL-${Date.now().toString(36).toUpperCase()}`;
+    const folio = `MUL-${Date. now().toString(36).toUpperCase()}`;
 
     // Buscar o crear vehículo
     let vehiculo_id = null;
@@ -186,7 +191,7 @@ app.post('/api/multas', async (req, res) => {
         .insert({ placa:  placa.toUpperCase() })
         .select()
         .single();
-      if (nuevoVehiculo) vehiculo_id = nuevoVehiculo. id;
+      if (nuevoVehiculo) vehiculo_id = nuevoVehiculo.id;
     } else {
       vehiculo_id = vehiculo.id;
     }
@@ -202,7 +207,7 @@ app.post('/api/multas', async (req, res) => {
         descripcion:  descripcion || tipo_infraccion,
         monto:  monto || 0,
         descuento:  descuento || 0,
-        monto_final: monto_final || monto || 0,
+        monto_final:  monto_final || monto || 0,
         direccion,
         latitud:  latitud || null,
         longitud:  longitud || null,
@@ -217,8 +222,8 @@ app.post('/api/multas', async (req, res) => {
 
     // Subir fotos y crear evidencias
     const evidenciasCreadas = [];
-    if (fotos && fotos.length > 0) {
-      for (let i = 0; i < fotos.length; i++) {
+    if (fotos && fotos. length > 0) {
+      for (let i = 0; i < fotos. length; i++) {
         try {
           const fileName = `multas/${folio}/evidencia_${i + 1}_${Date.now()}.jpg`;
           const buffer = Buffer.from(fotos[i], 'base64');
@@ -228,7 +233,7 @@ app.post('/api/multas', async (req, res) => {
             .upload(fileName, buffer, { contentType: 'image/jpeg', upsert: true });
 
           if (! uploadError) {
-            const { data:  urlData } = supabase.storage
+            const { data: urlData } = supabase.storage
               .from('evidencias')
               .getPublicUrl(fileName);
 
@@ -264,10 +269,9 @@ app.post('/api/multas', async (req, res) => {
 });
 
 // =============================================
-// GRÚAS
+// GRÚAS (Catálogo)
 // =============================================
 
-// Obtener grúas disponibles
 app.get('/api/gruas', async (req, res) => {
   try {
     const { data: gruas, error } = await supabase
@@ -283,7 +287,6 @@ app.get('/api/gruas', async (req, res) => {
   }
 });
 
-// Obtener grúas disponibles
 app.get('/api/gruas/disponibles', async (req, res) => {
   try {
     const { data:  gruas, error } = await supabase
@@ -294,9 +297,9 @@ app.get('/api/gruas/disponibles', async (req, res) => {
 
     if (error) throw error;
 
-    res.json({ success: true, total: gruas?. length || 0, gruas: gruas || [] });
+    res.json({ success: true, total: gruas?.length || 0, gruas:  gruas || [] });
   } catch (error) {
-    res. status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -304,7 +307,6 @@ app.get('/api/gruas/disponibles', async (req, res) => {
 // SOLICITUDES DE GRÚA
 // =============================================
 
-// Obtener todas las solicitudes
 app.get('/api/solicitudes-grua', async (req, res) => {
   try {
     const { data: solicitudes, error } = await supabase
@@ -323,30 +325,28 @@ app.get('/api/solicitudes-grua', async (req, res) => {
   }
 });
 
-// Obtener solicitudes de hoy
 app.get('/api/solicitudes-grua/hoy', async (req, res) => {
   try {
     const hoy = new Date().toISOString().split('T')[0];
 
-    const { data:  solicitudes, error } = await supabase
-      .from('solicitudes_grua')
+    const { data: solicitudes, error } = await supabase
+      . from('solicitudes_grua')
       .select(`
         *,
         gruas (id, numero, placa, operador_nombre, operador_telefono)
       `)
-      .gte('created_at', `${hoy}T00:00:00`)
+      . gte('created_at', `${hoy}T00:00:00`)
       .lte('created_at', `${hoy}T23:59:59`)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending:  false });
 
     if (error) throw error;
 
-    res.json({ success: true, total:  solicitudes?.length || 0, solicitudes: solicitudes || [] });
+    res. json({ success: true, total: solicitudes?.length || 0, solicitudes: solicitudes || [] });
   } catch (error) {
-    res.status(500).json({ success: false, error:  error.message });
+    res.status(500).json({ success: false, error: error. message });
   }
 });
 
-// Crear solicitud de grúa
 app.post('/api/solicitudes-grua', async (req, res) => {
   try {
     const {
@@ -394,7 +394,6 @@ app.post('/api/solicitudes-grua', async (req, res) => {
   }
 });
 
-// Actualizar estatus de solicitud
 app.patch('/api/solicitudes-grua/: id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -416,7 +415,7 @@ app.patch('/api/solicitudes-grua/: id', async (req, res) => {
     if (estatus === 'completada' || estatus === 'cancelada') {
       await supabase
         .from('gruas')
-        .update({ disponible:  true })
+        .update({ disponible: true })
         .eq('id', solicitud.grua_id);
     }
 
@@ -457,14 +456,23 @@ app.get('/api/vehiculos/: placa', async (req, res) => {
 app.get('/', (req, res) => {
   res. json({
     mensaje: '🚗 API Multas de Tránsito v2.0',
+    estado: 'Funcionando',
     endpoints: {
-      auth: ['/api/auth/login', '/api/auth/register'],
-      multas: ['/api/multas', '/api/multas/folio/:folio', '/api/multas/placa/:placa'],
-      gruas: ['/api/gruas', '/api/gruas/disponibles'],
-      solicitudes: ['/api/solicitudes-grua', '/api/solicitudes-grua/hoy'],
+      auth: ['POST /api/auth/login', 'POST /api/auth/register'],
+      multas:  ['GET /api/multas', 'GET /api/multas/folio/: folio', 'GET /api/multas/placa/:placa', 'POST /api/multas'],
+      gruas: ['GET /api/gruas', 'GET /api/gruas/disponibles'],
+      solicitudes: ['GET /api/solicitudes-grua', 'GET /api/solicitudes-grua/hoy', 'POST /api/solicitudes-grua', 'PATCH /api/solicitudes-grua/: id'],
+      vehiculos: ['GET /api/vehiculos/:placa'],
     },
   });
 });
 
-const PORT = process.env.PORT || 3000;
-app. listen(PORT, () => console.log(`🚀 Servidor en puerto ${PORT}`));
+// =============================================
+// INICIAR SERVIDOR
+// =============================================
+
+const PORT = process.env. PORT || 3000;
+app.listen(PORT, () => {
+  console. log(`🚀 Servidor corriendo en puerto ${PORT}`);
+  console.log(`📍 URL: http://localhost:${PORT}`);
+});
