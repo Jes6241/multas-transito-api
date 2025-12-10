@@ -2,7 +2,6 @@ const express = require('express');
 const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
 
-// Cargar . env solo en desarrollo
 if (process.env.NODE_ENV !== 'production') {
   require('dotenv').config();
 }
@@ -11,7 +10,6 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 
-// Conectar a Supabase
 const supabase = createClient(
   process.env. SUPABASE_URL,
   process.env.SUPABASE_SERVICE_KEY
@@ -25,7 +23,7 @@ app.post('/api/auth/login', async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const { data:  usuario, error } = await supabase
+    const { data: usuario, error } = await supabase
       .from('usuarios')
       .select('*')
       .eq('email', email)
@@ -62,7 +60,7 @@ app.post('/api/auth/register', async (req, res) => {
       .single();
 
     if (existente) {
-      return res.status(400).json({ success: false, message:  'El email ya está registrado' });
+      return res.status(400).json({ success: false, message: 'El email ya está registrado' });
     }
 
     const { data: usuario, error } = await supabase
@@ -75,7 +73,7 @@ app.post('/api/auth/register', async (req, res) => {
 
     res.json({ success: true, user: usuario });
   } catch (error) {
-    res. status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error:  error.message });
   }
 });
 
@@ -96,15 +94,15 @@ app.get('/api/multas', async (req, res) => {
 
     if (error) throw error;
 
-    res.json({ success: true, total:  multas.length, multas });
+    res.json({ success: true, total: multas.length, multas });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
 });
 
-app.get('/api/multas/folio/: folio', async (req, res) => {
+app.get('/api/multas/folio/:folio', async (req, res) => {
   try {
-    const { folio } = req. params;
+    const { folio } = req.params;
 
     const { data:  multa, error } = await supabase
       .from('multas')
@@ -175,7 +173,10 @@ app.post('/api/multas', async (req, res) => {
       fotos
     } = req. body;
 
-    const folio = `MUL-${Date. now().toString(36).toUpperCase()}`;
+    const folio = `MUL-${Date.now().toString(36).toUpperCase()}`;
+
+    console.log('Creando multa:', folio);
+    console.log('Fotos recibidas:', fotos ?  fotos.length :  0);
 
     // Buscar o crear vehículo
     let vehiculo_id = null;
@@ -185,8 +186,8 @@ app.post('/api/multas', async (req, res) => {
       .eq('placa', placa.toUpperCase())
       .single();
 
-    if (!vehiculo) {
-      const { data: nuevoVehiculo } = await supabase
+    if (! vehiculo) {
+      const { data:  nuevoVehiculo } = await supabase
         .from('vehiculos')
         .insert({ placa:  placa.toUpperCase() })
         .select()
@@ -207,7 +208,7 @@ app.post('/api/multas', async (req, res) => {
         descripcion:  descripcion || tipo_infraccion,
         monto:  monto || 0,
         descuento:  descuento || 0,
-        monto_final:  monto_final || monto || 0,
+        monto_final: monto_final || monto || 0,
         direccion,
         latitud:  latitud || null,
         longitud:  longitud || null,
@@ -218,58 +219,113 @@ app.post('/api/multas', async (req, res) => {
       .select()
       .single();
 
-    if (errorMulta) throw errorMulta;
+    if (errorMulta) {
+      console.error('Error creando multa:', errorMulta);
+      throw errorMulta;
+    }
+
+    console.log('Multa creada:', multa.id);
 
     // Subir fotos y crear evidencias
     const evidenciasCreadas = [];
-    if (fotos && fotos. length > 0) {
+    
+    if (fotos && fotos.length > 0) {
+      console.log('Procesando', fotos.length, 'fotos.. .');
+      
       for (let i = 0; i < fotos. length; i++) {
         try {
+          let base64Data = fotos[i];
+
+          // Verificar que hay datos
+          if (! base64Data || base64Data.length < 100) {
+            console.error('Foto', i + 1, 'sin datos válidos');
+            continue;
+          }
+
+          // Remover el prefijo data:image/jpeg;base64, si existe
+          if (base64Data. includes(',')) {
+            base64Data = base64Data.split(',')[1];
+          }
+
+          // Remover espacios y saltos de línea
+          base64Data = base64Data.replace(/\s/g, '');
+
+          // Convertir base64 a buffer
+          const buffer = Buffer.from(base64Data, 'base64');
+
+          console.log('Foto', i + 1, '- Buffer size:', buffer.length, 'bytes');
+
+          // Verificar que el buffer tenga datos suficientes
+          if (buffer.length < 1000) {
+            console.error('Foto', i + 1, 'buffer muy pequeño:', buffer.length);
+            continue;
+          }
+
           const fileName = `multas/${folio}/evidencia_${i + 1}_${Date.now()}.jpg`;
-          const buffer = Buffer.from(fotos[i], 'base64');
 
-          const { error: uploadError } = await supabase. storage
+          // Subir a Supabase Storage
+          const { data:  uploadData, error: uploadError } = await supabase.storage
             .from('evidencias')
-            .upload(fileName, buffer, { contentType: 'image/jpeg', upsert: true });
+            .upload(fileName, buffer, {
+              contentType: 'image/jpeg',
+              cacheControl: '3600',
+              upsert: true,
+            });
 
-          if (! uploadError) {
-            const { data: urlData } = supabase.storage
-              .from('evidencias')
-              .getPublicUrl(fileName);
+          if (uploadError) {
+            console.error('Error subiendo foto', i + 1, ':', uploadError);
+            continue;
+          }
 
-            const { data: evidencia } = await supabase
-              .from('evidencias')
-              .insert({
-                multa_id: multa.id,
-                tipo:  'foto',
-                url:  urlData.publicUrl,
-                descripcion: `Evidencia ${i + 1}`,
-                tamanio: buffer.length,
-              })
-              .select()
-              .single();
+          console.log('Foto', i + 1, 'subida correctamente');
 
-            if (evidencia) evidenciasCreadas. push(evidencia);
+          // Obtener URL pública
+          const { data: urlData } = supabase. storage
+            .from('evidencias')
+            .getPublicUrl(fileName);
+
+          console.log('URL:', urlData. publicUrl);
+
+          // Guardar en tabla evidencias
+          const { data: evidencia, error: evidenciaError } = await supabase
+            .from('evidencias')
+            .insert({
+              multa_id: multa.id,
+              tipo: 'foto',
+              url:  urlData.publicUrl,
+              descripcion: `Evidencia ${i + 1} de multa ${folio}`,
+              tamanio:  buffer.length,
+            })
+            .select()
+            .single();
+
+          if (evidenciaError) {
+            console.error('Error guardando evidencia:', evidenciaError);
+          } else if (evidencia) {
+            evidenciasCreadas.push(evidencia);
+            console.log('Evidencia guardada:', evidencia.id);
           }
         } catch (e) {
-          console.error('Error foto:', e);
+          console.error('Error procesando foto', i + 1, ':', e. message);
         }
       }
     }
 
+    console.log('Total evidencias creadas:', evidenciasCreadas. length);
+
     res.json({
       success: true,
-      multa: { ... multa, evidencias: evidenciasCreadas },
+      multa: { ... multa, evidencias:  evidenciasCreadas },
       mensaje: `Multa ${folio} creada con ${evidenciasCreadas.length} evidencia(s)`,
     });
   } catch (error) {
-    console.error('Error:', error);
-    res.status(500).json({ success: false, error: error. message });
+    console.error('Error general:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
 // =============================================
-// GRÚAS (Catálogo)
+// GRÚAS
 // =============================================
 
 app.get('/api/gruas', async (req, res) => {
@@ -297,9 +353,9 @@ app.get('/api/gruas/disponibles', async (req, res) => {
 
     if (error) throw error;
 
-    res.json({ success: true, total: gruas?.length || 0, gruas:  gruas || [] });
+    res.json({ success: true, total: gruas?. length || 0, gruas: gruas || [] });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res. status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -307,7 +363,7 @@ app.get('/api/gruas/disponibles', async (req, res) => {
 // SOLICITUDES DE GRÚA
 // =============================================
 
-app.get('/api/solicitudes-grua', async (req, res) => {
+app. get('/api/solicitudes-grua', async (req, res) => {
   try {
     const { data: solicitudes, error } = await supabase
       .from('solicitudes_grua')
@@ -329,21 +385,21 @@ app.get('/api/solicitudes-grua/hoy', async (req, res) => {
   try {
     const hoy = new Date().toISOString().split('T')[0];
 
-    const { data: solicitudes, error } = await supabase
-      . from('solicitudes_grua')
+    const { data:  solicitudes, error } = await supabase
+      .from('solicitudes_grua')
       .select(`
         *,
         gruas (id, numero, placa, operador_nombre, operador_telefono)
       `)
-      . gte('created_at', `${hoy}T00:00:00`)
+      .gte('created_at', `${hoy}T00:00:00`)
       .lte('created_at', `${hoy}T23:59:59`)
-      .order('created_at', { ascending:  false });
+      .order('created_at', { ascending: false });
 
     if (error) throw error;
 
-    res. json({ success: true, total: solicitudes?.length || 0, solicitudes: solicitudes || [] });
+    res.json({ success: true, total:  solicitudes?.length || 0, solicitudes: solicitudes || [] });
   } catch (error) {
-    res.status(500).json({ success: false, error: error. message });
+    res.status(500).json({ success: false, error:  error.message });
   }
 });
 
@@ -360,8 +416,7 @@ app.post('/api/solicitudes-grua', async (req, res) => {
       vehiculos
     } = req. body;
 
-    // Crear solicitud
-    const { data:  solicitud, error } = await supabase
+    const { data: solicitud, error } = await supabase
       .from('solicitudes_grua')
       .insert({
         agente_id,
@@ -370,7 +425,7 @@ app.post('/api/solicitudes-grua', async (req, res) => {
         ubicacion,
         latitud,
         longitud,
-        notas:  notas || JSON.stringify(vehiculos),
+        notas:  vehiculos ?  JSON.stringify(vehiculos) : notas,
         estatus: 'pendiente',
       })
       .select(`
@@ -411,11 +466,10 @@ app.patch('/api/solicitudes-grua/: id', async (req, res) => {
 
     if (error) throw error;
 
-    // Si se completó o canceló, liberar la grúa
     if (estatus === 'completada' || estatus === 'cancelada') {
       await supabase
         .from('gruas')
-        .update({ disponible: true })
+        .update({ disponible:  true })
         .eq('id', solicitud.grua_id);
     }
 
@@ -457,22 +511,11 @@ app.get('/', (req, res) => {
   res. json({
     mensaje: '🚗 API Multas de Tránsito v2.0',
     estado: 'Funcionando',
-    endpoints: {
-      auth: ['POST /api/auth/login', 'POST /api/auth/register'],
-      multas:  ['GET /api/multas', 'GET /api/multas/folio/: folio', 'GET /api/multas/placa/:placa', 'POST /api/multas'],
-      gruas: ['GET /api/gruas', 'GET /api/gruas/disponibles'],
-      solicitudes: ['GET /api/solicitudes-grua', 'GET /api/solicitudes-grua/hoy', 'POST /api/solicitudes-grua', 'PATCH /api/solicitudes-grua/: id'],
-      vehiculos: ['GET /api/vehiculos/:placa'],
-    },
+    fecha: new Date().toISOString(),
   });
 });
 
-// =============================================
-// INICIAR SERVIDOR
-// =============================================
-
-const PORT = process.env. PORT || 3000;
-app.listen(PORT, () => {
-  console. log(`🚀 Servidor corriendo en puerto ${PORT}`);
-  console.log(`📍 URL: http://localhost:${PORT}`);
+const PORT = process.env.PORT || 3000;
+app. listen(PORT, () => {
+  console.log(`🚀 Servidor corriendo en puerto ${PORT}`);
 });
