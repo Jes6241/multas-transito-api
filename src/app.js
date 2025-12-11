@@ -445,7 +445,7 @@ app. post('/api/solicitudes-grua/:id/recibir', async (req, res) => {
         longitud: solicitud. longitud || null,
         fecha_ingreso: new Date().toISOString(),
         fecha_liberacion: null,
-        estatus: 'retenido',
+        estatus: 'ingresado',
         grua_id: solicitud.grua_id || null,
         personal_id: personal_id || solicitud.agente_id || null,
         corralon_id:  corralon_id,
