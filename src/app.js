@@ -70,7 +70,7 @@ app.post('/api/auth/register', async (req, res) => {
     if (error) throw error;
     res.json({ success: true, user: usuario });
   } catch (error) {
-    res. status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -81,7 +81,7 @@ app.post('/api/auth/register', async (req, res) => {
 app.get('/api/multas', async (req, res) => {
   try {
     const { data: multas, error } = await supabase
-      . from('multas')
+      .from('multas')
       .select('*, vehiculos(id, placa, marca, modelo, color), evidencias(id, tipo, url, descripcion)')
       .order('created_at', { ascending: false });
 
@@ -92,7 +92,7 @@ app.get('/api/multas', async (req, res) => {
   }
 });
 
-app.get('/api/multas/folio/: folio', async (req, res) => {
+app.get('/api/multas/folio/:folio', async (req, res) => {
   try {
     const { folio } = req. params;
     const { data: multa, error } = await supabase
@@ -130,7 +130,7 @@ app.get('/api/multas/placa/:placa', async (req, res) => {
       .order('created_at', { ascending:  false });
 
     if (error) throw error;
-    res. json({ success: true, total: multas.length, multas });
+    res.json({ success: true, total: multas.length, multas });
   } catch (error) {
     res.status(500).json({ success: false, error: error. message });
   }
@@ -212,7 +212,7 @@ app.post('/api/multas', async (req, res) => {
       }
     }
 
-    res. json({ success: true, multa:  { ... multa, evidencias: evidenciasCreadas }, mensaje: `Multa ${folio} creada` });
+    res.json({ success: true, multa:  { ... multa, evidencias: evidenciasCreadas }, mensaje: `Multa ${folio} creada` });
   } catch (error) {
     console.error('Error:', error);
     res.status(500).json({ success: false, error: error. message });
@@ -286,13 +286,13 @@ app.get('/api/solicitudes-grua/hoy', async (req, res) => {
   try {
     const hoy = new Date().toISOString().split('T')[0];
     const { data: solicitudes, error } = await supabase
-      . from('solicitudes_grua')
+      .from('solicitudes_grua')
       .select('*, gruas(id, numero, placa, operador_nombre, operador_telefono)')
       . gte('created_at', `${hoy}T00:00:00`)
       .lte('created_at', `${hoy}T23:59:59`)
       .order('created_at', { ascending:  false });
     if (error) throw error;
-    res. json({ success: true, total: solicitudes?.length || 0, solicitudes: solicitudes || [] });
+    res.json({ success: true, total: solicitudes?.length || 0, solicitudes: solicitudes || [] });
   } catch (error) {
     res.status(500).json({ success: false, error: error. message });
   }
@@ -375,7 +375,7 @@ app.patch('/api/solicitudes-grua/:id/cancelar', async (req, res) => {
 // RECIBIR VEHÍCULO EN CORRALÓN (usado por agente_corralon)
 // =============================================
 
-app. post('/api/solicitudes-grua/: id/recibir', async (req, res) => {
+app. post('/api/solicitudes-grua/:id/recibir', async (req, res) => {
   try {
     const { id } = req.params;
     const { corralon_id, personal_id } = req.body;
@@ -580,7 +580,7 @@ app.patch('/api/corralon/:id/liberar', async (req, res) => {
     // Actualizar contador del corralón
     if (registro.corralon_id) {
       const { data: corralon } = await supabase
-        . from('corralones')
+        .from('corralones')
         .select('vehiculos_actuales')
         .eq('id', registro.corralon_id)
         .single();
@@ -616,7 +616,7 @@ app.patch('/api/corralon/:id/liberar', async (req, res) => {
 // VEHÍCULOS
 // =============================================
 
-app.get('/api/vehiculos/: placa', async (req, res) => {
+app.get('/api/vehiculos/:placa', async (req, res) => {
   try {
     const { placa } = req.params;
     const { data: vehiculo, error } = await supabase
@@ -696,7 +696,7 @@ app.get('/api/admin/stats', async (req, res) => {
 // =============================================
 
 app.get('/', (req, res) => {
-  res. json({
+  res.json({
     mensaje: '🚗 API Multas de Tránsito v3.0',
     estado: 'Funcionando',
     fecha: new Date().toISOString(),
