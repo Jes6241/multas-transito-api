@@ -110,7 +110,7 @@ app.get('/api/multas/folio/:folio', async (req, res) => {
   }
 });
 
-app.get('/api/multas/: id', async (req, res) => {
+app.get('/api/multas/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const { data: multa, error } = await supabase
@@ -390,7 +390,7 @@ app.patch('/api/solicitudes-grua/:id/cancelar', async (req, res) => {
 // RECIBIR VEHÍCULO EN CORRALÓN (CON FOTOS)
 // =============================================
 
-app.post('/api/solicitudes-grua/: id/recibir', async (req, res) => {
+app.post('/api/solicitudes-grua/:id/recibir', async (req, res) => {
   try {
     const { id } = req.params;
     const { corralon_id, personal_id, fotos_ingreso } = req. body;
@@ -746,7 +746,7 @@ app.patch('/api/corralon/:id/liberar', async (req, res) => {
 // OBTENER FOTOS DE UN VEHÍCULO EN CORRALÓN
 // =============================================
 
-app.get('/api/corralon/: id/fotos', async (req, res) => {
+app.get('/api/corralon/:id/fotos', async (req, res) => {
   try {
     const { id } = req.params;
     const { tipo } = req.query; // 'ingreso', 'liberacion' o vacío para todas
@@ -779,7 +779,7 @@ app.get('/api/corralon/: id/fotos', async (req, res) => {
 // VEHÍCULOS
 // =============================================
 
-app.get('/api/vehiculos/: placa', async (req, res) => {
+app.get('/api/vehiculos/:placa', async (req, res) => {
   try {
     const { placa } = req.params;
     const { data: vehiculo, error } = await supabase
