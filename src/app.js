@@ -184,7 +184,8 @@ app. post('/api/multas', async (req, res) => {
     console.log(`✍️ Firma infractor: ${firma_infractor ? 'Sí' :  'No'}`);
     console.log('📝 ========================================');
 
-    const folio = `MUL-${Date.now().toString(36).toUpperCase()}`;
+    // Usar folio de offline si existe, o generar uno nuevo
+    const folio = req.body.folio || `MUL-${Date.now().toString(36).toUpperCase()}`;
 
     // Buscar o crear vehículo
     let vehiculo_id = null;
