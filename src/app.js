@@ -238,6 +238,65 @@ app.post('/api/multas', async (req, res) => {
 });
 
 // =============================================
+// GUARDAR FIRMAS DE MULTA
+// =============================================
+
+app.patch('/api/multas/:id/firmas', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { firma_agente, firma_infractor } = req.body;
+
+    console.log('\n✍️ Guardando firmas para multa:', id);
+
+    const { data, error } = await supabase
+      . from('multas')
+      .update({
+        firma_agente,
+        firma_infractor,
+        fecha_firma: new Date().toISOString(),
+      })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error guardando firmas:', error);
+      throw error;
+    }
+
+    console.log('✅ Firmas guardadas correctamente');
+
+    res.json({
+      success: true,
+      message: 'Firmas guardadas correctamente',
+      multa: data,
+    });
+  } catch (error) {
+    console.error('❌ Error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Actualizar endpoint GET multas/: id para incluir firmas
+app.get('/api/multas/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { data:  multa, error } = await supabase
+      . from('multas')
+      .select('*, vehiculos(id, placa, marca, modelo, color), evidencias(id, tipo, url, descripcion)')
+      .eq('id', id)
+      .single();
+
+    if (error || !multa) {
+      return res.status(404).json({ success: false, message: 'Multa no encontrada' });
+    }
+    res.json({ success: true, multa });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error. message });
+  }
+});
+
+// =============================================
 // GRÚAS
 // =============================================
 
