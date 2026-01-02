@@ -295,18 +295,17 @@ app.get('/api/parquimetros/:placa', async (req, res) => {
   try {
     const { placa } = req.params;
 
-    console.log(`\n🅿️ Verificando parquímetro para:  ${placa. toUpperCase()}`);
+    console.log(`\n🅿️ Verificando parquímetro para: ${placa. toUpperCase()}`);
 
     const { data:  registro, error } = await supabase
-      .from('parquimetros')
+      . from('parquimetros')
       .select('*')
-      .eq('placa', placa. toUpperCase())
+      .eq('placa', placa.toUpperCase())
       .order('created_at', { ascending: false })
       .limit(1)
       .single();
 
     if (error || !registro) {
-      console.log(`❌ No se encontró registro para ${placa}`);
       return res.json({
         success: true,
         encontrado: false,
@@ -330,35 +329,30 @@ app.get('/api/parquimetros/:placa', async (req, res) => {
       return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
     };
 
-    const resultado = {
+    res.json({
       success: true,
       encontrado: true,
       placa: registro.placa,
-      zona: registro. zona,
+      zona:  registro.zona,
       ubicacion: registro.ubicacion,
       tiempo_pagado: registro.tiempo_pagado,
       monto_pagado: registro.monto,
-      hora_inicio: registro. hora_inicio,
-      hora_fin:  registro.hora_fin,
+      hora_inicio: registro.hora_inicio,
+      hora_fin: registro.hora_fin,
       expirado: expirado,
       tiempo_restante: expirado ? null : formatearTiempo(tiempoRestanteMin),
-      tiempo_restante_min: expirado ? 0 : tiempoRestanteMin,
-      tiempo_expirado: expirado ?  formatearTiempo(tiempoExpiradoMin) : null,
+      tiempo_restante_min: expirado ?  0 : tiempoRestanteMin,
+      tiempo_expirado:  expirado ?  formatearTiempo(tiempoExpiradoMin) : null,
       tiempo_expirado_min: tiempoExpiradoMin,
-      estatus: expirado ? 'expirado' :  'activo',
-    };
-
-    console.log(`✅ Placa:  ${registro.placa}`);
-    console.log(`   Estatus: ${expirado ? '❌ EXPIRADO' : '✅ VIGENTE'}`);
-
-    res.json(resultado);
+      estatus: expirado ? 'expirado' : 'activo',
+    });
   } catch (error) {
     console.error('❌ Error:', error);
-    res.status(500).json({ success: false, error:  error.message });
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
-// Registrar pago de parquímetro (para simular)
+// Registrar pago de parquímetro
 app.post('/api/parquimetros', async (req, res) => {
   try {
     const { placa, zona, ubicacion, tiempo_minutos, monto } = req.body;
@@ -369,11 +363,11 @@ app.post('/api/parquimetros', async (req, res) => {
     const { data, error } = await supabase
       . from('parquimetros')
       .insert({
-        placa:  placa.toUpperCase(),
+        placa: placa. toUpperCase(),
         zona: zona || 'Centro',
         ubicacion: ubicacion || '',
-        tiempo_pagado: tiempo_minutos,
-        monto: monto || (tiempo_minutos / 60) * 10,
+        tiempo_pagado:  tiempo_minutos,
+        monto:  monto || (tiempo_minutos / 60) * 10,
         hora_inicio: horaInicio.toISOString(),
         hora_fin: horaFin.toISOString(),
         estatus: 'activo',
@@ -383,16 +377,14 @@ app.post('/api/parquimetros', async (req, res) => {
 
     if (error) throw error;
 
-    console.log(`\n🅿️ Pago registrado:  ${placa. toUpperCase()} - ${tiempo_minutos} min`);
-
     res.json({
       success: true,
-      mensaje: 'Pago de parquímetro registrado',
+      mensaje: 'Pago registrado',
       registro: data,
     });
   } catch (error) {
     console.error('❌ Error:', error);
-    res.status(500).json({ success: false, error: error. message });
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 // =============================================
