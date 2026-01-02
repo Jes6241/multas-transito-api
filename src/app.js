@@ -19,7 +19,7 @@ const supabase = createClient(
 // AUTENTICACIÓN
 // =============================================
 
-app.post('/api/auth/login', async (req, res) => {
+app. post('/api/auth/login', async (req, res) => {
   try {
     const { email, password } = req.body;
     const { data: usuario, error } = await supabase
@@ -44,7 +44,7 @@ app.post('/api/auth/login', async (req, res) => {
       token: `token_${usuario.id}_${Date.now()}`,
     });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: error. message });
   }
 });
 
@@ -58,7 +58,7 @@ app.post('/api/auth/register', async (req, res) => {
       .single();
 
     if (existente) {
-      return res.status(400).json({ success: false, message: 'El email ya está registrado' });
+      return res.status(400).json({ success: false, message:  'El email ya está registrado' });
     }
 
     const { data: usuario, error } = await supabase
@@ -88,7 +88,7 @@ app.get('/api/multas', async (req, res) => {
     if (error) throw error;
     res.json({ success: true, total: multas.length, multas });
   } catch (error) {
-    res.status(500).json({ success: false, error: error. message });
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -110,7 +110,7 @@ app.get('/api/multas/folio/:folio', async (req, res) => {
   }
 });
 
-app.get('/api/multas/: id', async (req, res) => {
+app.get('/api/multas/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const { data: multa, error } = await supabase
@@ -131,7 +131,7 @@ app.get('/api/multas/: id', async (req, res) => {
 app.get('/api/multas/placa/:placa', async (req, res) => {
   try {
     const { placa } = req.params;
-    const { data:  vehiculo } = await supabase
+    const { data: vehiculo } = await supabase
       .from('vehiculos')
       .select('id')
       .eq('placa', placa. toUpperCase())
@@ -150,7 +150,7 @@ app.get('/api/multas/placa/:placa', async (req, res) => {
     if (error) throw error;
     res.json({ success: true, total: multas.length, multas });
   } catch (error) {
-    res.status(500).json({ success: false, error: error. message });
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
@@ -178,16 +178,14 @@ app. post('/api/multas', async (req, res) => {
 
     console.log('\n📝 ========================================');
     console.log('📝 Creando nueva multa');
-    console.log(`📝 Placa: ${placa}`);
+    console.log(`📝 Placa:  ${placa}`);
     console.log(`📷 Fotos: ${fotos?. length || 0}`);
     console.log(`✍️ Firma agente: ${firma_agente ?  'Sí' : 'No'}`);
-    console.log(`✍️ Firma infractor: ${firma_infractor ? 'Sí' :  'No'}`);
+    console.log(`✍️ Firma infractor: ${firma_infractor ? 'Sí' : 'No'}`);
     console.log('📝 ========================================');
 
-    // Usar folio de offline si existe, o generar uno nuevo
-    const folio = req.body.folio || `MUL-${Date.now().toString(36).toUpperCase()}`;
+    const folio = req.body.folio || `MUL-${Date. now().toString(36).toUpperCase()}`;
 
-    // Buscar o crear vehículo
     let vehiculo_id = null;
     let { data: vehiculo } = await supabase
       .from('vehiculos')
@@ -195,8 +193,8 @@ app. post('/api/multas', async (req, res) => {
       .eq('placa', placa.toUpperCase())
       .single();
 
-    if (! vehiculo) {
-      const { data:  nuevoVehiculo } = await supabase
+    if (!vehiculo) {
+      const { data: nuevoVehiculo } = await supabase
         .from('vehiculos')
         .insert({ placa:  placa.toUpperCase() })
         .select()
@@ -206,9 +204,8 @@ app. post('/api/multas', async (req, res) => {
       vehiculo_id = vehiculo.id;
     }
 
-    // Crear multa con firmas
     const { data: multa, error:  errorMulta } = await supabase
-      .from('multas')
+      . from('multas')
       .insert({
         folio,
         vehiculo_id,
@@ -233,13 +230,12 @@ app. post('/api/multas', async (req, res) => {
 
     if (errorMulta) throw errorMulta;
 
-    console. log(`✅ Multa creada: ${folio}`);
+    console.log(`✅ Multa creada:  ${folio}`);
 
-    // Subir fotos
     const evidenciasCreadas = [];
     if (fotos && fotos.length > 0) {
       console.log(`📷 Subiendo ${fotos.length} fotos...`);
-      for (let i = 0; i < fotos.length; i++) {
+      for (let i = 0; i < fotos. length; i++) {
         try {
           let base64Data = fotos[i];
           if (base64Data.includes(',')) base64Data = base64Data.split(',')[1];
@@ -248,7 +244,7 @@ app. post('/api/multas', async (req, res) => {
           if (buffer.length < 1000) continue;
 
           const fileName = `multas/${folio}/evidencia_${i + 1}_${Date.now()}.jpg`;
-          const { error: uploadError } = await supabase.storage
+          const { error:  uploadError } = await supabase.storage
             .from('evidencias')
             .upload(fileName, buffer, { contentType: 'image/jpeg', cacheControl: '3600', upsert: true });
 
@@ -256,11 +252,11 @@ app. post('/api/multas', async (req, res) => {
             const { data: urlData } = supabase.storage.from('evidencias').getPublicUrl(fileName);
             const { data: evidencia } = await supabase
               .from('evidencias')
-              .insert({ multa_id: multa. id, tipo: 'foto', url:  urlData.publicUrl, descripcion:  `Evidencia ${i + 1}`, tamanio: buffer.length })
+              .insert({ multa_id: multa.id, tipo: 'foto', url:  urlData. publicUrl, descripcion:  `Evidencia ${i + 1}`, tamanio: buffer.length })
               .select()
               .single();
             if (evidencia) {
-              evidenciasCreadas. push(evidencia);
+              evidenciasCreadas.push(evidencia);
               console.log(`✅ Foto ${i + 1} subida`);
             }
           }
@@ -273,32 +269,32 @@ app. post('/api/multas', async (req, res) => {
     console.log('\n🎉 ========================================');
     console.log(`🎉 Multa ${folio} creada exitosamente`);
     console.log(`🎉 Evidencias:  ${evidenciasCreadas.length}`);
-    console.log(`🎉 Firmada: ${firma_agente ?  'Sí' : 'No'}`);
+    console.log(`🎉 Firmada:  ${firma_agente ? 'Sí' : 'No'}`);
     console.log('🎉 ========================================\n');
 
     res.json({
-      success: true,
-      multa: { ...multa, evidencias: evidenciasCreadas },
+      success:  true,
+      multa:  { ... multa, evidencias: evidenciasCreadas },
       mensaje: `Multa ${folio} creada`,
     });
   } catch (error) {
-    console. error('❌ Error:', error);
-    res.status(500).json({ success: false, error:  error.message });
+    console.error('❌ Error:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
+
 // =============================================
 // PARQUÍMETROS
 // =============================================
 
-// Verificar tiempo de parquímetro por placa
 app.get('/api/parquimetros/:placa', async (req, res) => {
   try {
     const { placa } = req.params;
 
-    console.log(`\n🅿️ Verificando parquímetro para: ${placa. toUpperCase()}`);
+    console.log(`\n🅿️ Verificando parquímetro para:  ${placa. toUpperCase()}`);
 
     const { data:  registro, error } = await supabase
-      . from('parquimetros')
+      .from('parquimetros')
       .select('*')
       .eq('placa', placa.toUpperCase())
       .order('created_at', { ascending: false })
@@ -306,7 +302,7 @@ app.get('/api/parquimetros/:placa', async (req, res) => {
       .single();
 
     if (error || !registro) {
-      return res.json({
+      return res. json({
         success: true,
         encontrado: false,
         mensaje: 'No se encontró registro de pago para esta placa',
@@ -316,24 +312,24 @@ app.get('/api/parquimetros/:placa', async (req, res) => {
 
     const ahora = new Date();
     const horaFin = new Date(registro.hora_fin);
-    
+
     const tiempoRestanteMs = horaFin - ahora;
     const tiempoRestanteMin = Math.floor(tiempoRestanteMs / 60000);
-    
+
     const expirado = tiempoRestanteMs <= 0;
     const tiempoExpiradoMin = expirado ? Math.abs(tiempoRestanteMin) : 0;
 
     const formatearTiempo = (minutos) => {
       const hrs = Math.floor(Math.abs(minutos) / 60);
       const mins = Math.abs(minutos) % 60;
-      return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
+      return `${hrs. toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
     };
 
     res.json({
       success: true,
       encontrado: true,
       placa: registro.placa,
-      zona:  registro.zona,
+      zona: registro.zona,
       ubicacion: registro.ubicacion,
       tiempo_pagado: registro.tiempo_pagado,
       monto_pagado: registro.monto,
@@ -344,29 +340,28 @@ app.get('/api/parquimetros/:placa', async (req, res) => {
       tiempo_restante_min: expirado ?  0 : tiempoRestanteMin,
       tiempo_expirado:  expirado ?  formatearTiempo(tiempoExpiradoMin) : null,
       tiempo_expirado_min: tiempoExpiradoMin,
-      estatus: expirado ? 'expirado' : 'activo',
+      estatus: expirado ? 'expirado' :  'activo',
     });
   } catch (error) {
     console.error('❌ Error:', error);
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error: error. message });
   }
 });
 
-// Registrar pago de parquímetro
 app.post('/api/parquimetros', async (req, res) => {
   try {
     const { placa, zona, ubicacion, tiempo_minutos, monto } = req.body;
 
     const horaInicio = new Date();
-    const horaFin = new Date(horaInicio. getTime() + (tiempo_minutos * 60000));
+    const horaFin = new Date(horaInicio.getTime() + (tiempo_minutos * 60000));
 
     const { data, error } = await supabase
       . from('parquimetros')
       .insert({
-        placa: placa. toUpperCase(),
-        zona: zona || 'Centro',
+        placa:  placa.toUpperCase(),
+        zona:  zona || 'Centro',
         ubicacion: ubicacion || '',
-        tiempo_pagado:  tiempo_minutos,
+        tiempo_pagado: tiempo_minutos,
         monto:  monto || (tiempo_minutos / 60) * 10,
         hora_inicio: horaInicio.toISOString(),
         hora_fin: horaFin.toISOString(),
@@ -378,7 +373,7 @@ app.post('/api/parquimetros', async (req, res) => {
     if (error) throw error;
 
     res.json({
-      success: true,
+      success:  true,
       mensaje: 'Pago registrado',
       registro: data,
     });
@@ -387,6 +382,7 @@ app.post('/api/parquimetros', async (req, res) => {
     res.status(500).json({ success: false, error: error.message });
   }
 });
+
 // =============================================
 // GUARDAR/ACTUALIZAR FIRMAS DE MULTA
 // =============================================
@@ -397,9 +393,9 @@ app.patch('/api/multas/:id/firmas', async (req, res) => {
     const { firma_agente, firma_infractor } = req.body;
 
     console.log('\n✍️ ========================================');
-    console.log(`✍️ Guardando firmas para multa:  ${id}`);
-    console.log(`✍️ Firma agente: ${firma_agente ?  'Sí' : 'No'}`);
-    console.log(`✍️ Firma infractor: ${firma_infractor ? 'Sí' : 'No'}`);
+    console.log(`✍️ Guardando firmas para multa: ${id}`);
+    console.log(`✍️ Firma agente: ${firma_agente ? 'Sí' : 'No'}`);
+    console.log(`✍️ Firma infractor: ${firma_infractor ? 'Sí' :  'No'}`);
     console.log('✍️ ========================================');
 
     const { data, error } = await supabase
@@ -447,7 +443,7 @@ app.get('/api/gruas', async (req, res) => {
 
 app.get('/api/gruas/disponibles', async (req, res) => {
   try {
-    const { data:  gruas, error } = await supabase
+    const { data: gruas, error } = await supabase
       .from('gruas')
       .select('*')
       .eq('disponible', true)
@@ -481,7 +477,7 @@ app.get('/api/corralones', async (req, res) => {
 // SOLICITUDES DE GRÚA
 // =============================================
 
-app. get('/api/solicitudes-grua', async (req, res) => {
+app.get('/api/solicitudes-grua', async (req, res) => {
   try {
     const { data: solicitudes, error } = await supabase
       .from('solicitudes_grua')
@@ -502,11 +498,11 @@ app.get('/api/solicitudes-grua/hoy', async (req, res) => {
       .select('*, gruas(id, numero, placa, operador_nombre, operador_telefono)')
       . gte('created_at', `${hoy}T00:00:00`)
       .lte('created_at', `${hoy}T23:59:59`)
-      .order('created_at', { ascending:  false });
+      .order('created_at', { ascending: false });
     if (error) throw error;
-    res. json({ success: true, total: solicitudes?.length || 0, solicitudes: solicitudes || [] });
+    res.json({ success: true, total:  solicitudes?.length || 0, solicitudes: solicitudes || [] });
   } catch (error) {
-    res.status(500).json({ success: false, error: error. message });
+    res.status(500).json({ success: false, error:  error.message });
   }
 });
 
@@ -525,7 +521,7 @@ app.post('/api/solicitudes-grua', async (req, res) => {
         ubicacion,
         latitud,
         longitud,
-        notas:  vehiculos ? JSON.stringify(vehiculos) : notas,
+        notas:  vehiculos ?  JSON.stringify(vehiculos) : notas,
         estatus: 'pendiente',
       })
       .select('*, gruas(id, numero, placa, operador_nombre, operador_telefono)')
@@ -533,7 +529,7 @@ app.post('/api/solicitudes-grua', async (req, res) => {
 
     if (error) throw error;
 
-    await supabase. from('gruas').update({ disponible: false }).eq('id', grua_id);
+    await supabase.from('gruas').update({ disponible: false }).eq('id', grua_id);
 
     console.log(`✅ Grúa ${solicitud.gruas?. numero} asignada`);
     console.log(`📍 Ubicación: ${ubicacion}`);
@@ -582,7 +578,7 @@ app.patch('/api/solicitudes-grua/:id/cancelar', async (req, res) => {
 // RECIBIR VEHÍCULO EN CORRALÓN (CON FOTOS)
 // =============================================
 
-app. post('/api/solicitudes-grua/: id/recibir', async (req, res) => {
+app. post('/api/solicitudes-grua/:id/recibir', async (req, res) => {
   try {
     const { id } = req.params;
     const { corralon_id, personal_id, fotos_ingreso } = req.body;
@@ -593,7 +589,7 @@ app. post('/api/solicitudes-grua/: id/recibir', async (req, res) => {
     console.log(`📷 Fotos recibidas: ${fotos_ingreso?. length || 0}`);
     console.log('📥 ========================================');
 
-    const { data: solicitud, error:  errorSol } = await supabase
+    const { data:  solicitud, error:  errorSol } = await supabase
       .from('solicitudes_grua')
       .select('*, gruas(*)')
       .eq('id', id)
@@ -643,7 +639,7 @@ app. post('/api/solicitudes-grua/: id/recibir', async (req, res) => {
       const nuevoRegistro = {
         multa_id: vehiculo.multa_id || solicitud.multa_id || null,
         folio_remision: folioRemision,
-        tarjeton_resguardo:  tarjetonResguardo,
+        tarjeton_resguardo: tarjetonResguardo,
         ubicacion: solicitud.ubicacion || 'Sin ubicación',
         direccion_corralon: corralon.direccion,
         latitud: solicitud.latitud || null,
@@ -666,7 +662,7 @@ app. post('/api/solicitudes-grua/: id/recibir', async (req, res) => {
       if (errorInsert) {
         console.error(`❌ Error insertando vehículo ${vehiculo.placa}:`, errorInsert);
       } else {
-        console.log(`✅ Vehículo ${vehiculo.placa} registrado`);
+        console.log(`✅ Vehículo ${vehiculo. placa} registrado`);
         console.log(`   Folio: ${folioRemision}`);
         console.log(`   Tarjetón: ${tarjetonResguardo}`);
         folios.push(folioRemision);
@@ -678,26 +674,26 @@ app. post('/api/solicitudes-grua/: id/recibir', async (req, res) => {
           for (let i = 0; i < fotos_ingreso. length; i++) {
             try {
               let base64Data = fotos_ingreso[i];
-              if (base64Data.includes(',')) {
+              if (base64Data. includes(',')) {
                 base64Data = base64Data. split(',')[1];
               }
               base64Data = base64Data.replace(/\s/g, '');
 
               const buffer = Buffer.from(base64Data, 'base64');
 
-              if (buffer.length < 1000) {
+              if (buffer. length < 1000) {
                 console.log(`⚠️ Foto ${i + 1} muy pequeña, saltando...`);
                 continue;
               }
 
               const fileName = `ingreso/${folioRemision}/foto_${i + 1}_${Date. now()}.jpg`;
 
-              const { error:  uploadError } = await supabase.storage
+              const { error: uploadError } = await supabase.storage
                 .from('corralon')
                 .upload(fileName, buffer, {
                   contentType: 'image/jpeg',
                   cacheControl: '3600',
-                  upsert:  true,
+                  upsert: true,
                 });
 
               if (! uploadError) {
@@ -732,7 +728,7 @@ app. post('/api/solicitudes-grua/: id/recibir', async (req, res) => {
       })
       .eq('id', corralon_id);
 
-    console.log(`📊 Corralón actualizado:  ${corralon. vehiculos_actuales || 0} + ${vehiculos.length} vehículos`);
+    console.log(`📊 Corralón actualizado: ${corralon.vehiculos_actuales || 0} + ${vehiculos.length} vehículos`);
 
     await supabase
       .from('solicitudes_grua')
@@ -748,7 +744,7 @@ app. post('/api/solicitudes-grua/: id/recibir', async (req, res) => {
       await supabase
         .from('gruas')
         .update({ disponible:  true })
-        .eq('id', solicitud. grua_id);
+        .eq('id', solicitud.grua_id);
 
       console.log(`✅ Grúa ${solicitud. gruas?.numero} liberada y disponible`);
     }
@@ -764,8 +760,8 @@ app. post('/api/solicitudes-grua/: id/recibir', async (req, res) => {
       message: 'Vehículos registrados en corralón',
       registros:  registros.length,
       folios,
-      fotos_guardadas:  totalFotosGuardadas,
-      corralon:  corralon. nombre,
+      fotos_guardadas: totalFotosGuardadas,
+      corralon: corralon. nombre,
     });
   } catch (error) {
     console.error('❌ Error:', error);
@@ -898,9 +894,9 @@ app.patch('/api/corralon/:id/liberar', async (req, res) => {
           .update({
             vehiculos_actuales:  corralon.vehiculos_actuales - 1,
           })
-          .eq('id', registro.corralon_id);
+          .eq('id', registro. corralon_id);
 
-        console.log(`📊 Corralón actualizado:  ${corralon. vehiculos_actuales} - 1 vehículos`);
+        console.log(`📊 Corralón actualizado: ${corralon.vehiculos_actuales} - 1 vehículos`);
       }
     }
 
@@ -925,13 +921,13 @@ app.patch('/api/corralon/:id/liberar', async (req, res) => {
 // OBTENER FOTOS DE UN VEHÍCULO EN CORRALÓN
 // =============================================
 
-app.get('/api/corralon/: id/fotos', async (req, res) => {
+app.get('/api/corralon/:id/fotos', async (req, res) => {
   try {
     const { id } = req.params;
     const { tipo } = req.query;
 
     let query = supabase
-      .from('fotos_corralon')
+      . from('fotos_corralon')
       .select('*')
       .eq('corralon_registro_id', id)
       .order('created_at', { ascending: true });
@@ -946,11 +942,11 @@ app.get('/api/corralon/: id/fotos', async (req, res) => {
 
     res.json({
       success: true,
-      total:  fotos?.length || 0,
+      total: fotos?.length || 0,
       fotos: fotos || [],
     });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ success: false, error:  error.message });
   }
 });
 
@@ -958,7 +954,7 @@ app.get('/api/corralon/: id/fotos', async (req, res) => {
 // VEHÍCULOS
 // =============================================
 
-app.get('/api/vehiculos/: placa', async (req, res) => {
+app.get('/api/vehiculos/:placa', async (req, res) => {
   try {
     const { placa } = req.params;
     const { data: vehiculo, error } = await supabase
@@ -1040,9 +1036,10 @@ app.get('/', (req, res) => {
     fecha: new Date().toISOString(),
     endpoints: {
       auth: ['/api/auth/login', '/api/auth/register'],
-      multas: ['/api/multas', '/api/multas/: id', '/api/multas/folio/: folio', '/api/multas/placa/:placa', '/api/multas/: id/firmas'],
-      gruas: ['/api/gruas', '/api/gruas/disponibles'],
-      solicitudes: ['/api/solicitudes-grua', '/api/solicitudes-grua/: id/recibir', '/api/solicitudes-grua/:id/cancelar'],
+      multas: ['/api/multas', '/api/multas/: id', '/api/multas/folio/: folio', '/api/multas/placa/:placa', '/api/multas/:id/firmas'],
+      parquimetros: ['/api/parquimetros/: placa', '/api/parquimetros'],
+      gruas:  ['/api/gruas', '/api/gruas/disponibles'],
+      solicitudes:  ['/api/solicitudes-grua', '/api/solicitudes-grua/:id/recibir', '/api/solicitudes-grua/:id/cancelar'],
       corralon: ['/api/corralon', '/api/corralon/:id/liberar', '/api/corralon/:id/fotos'],
       corralones: ['/api/corralones'],
       admin: ['/api/admin/stats'],
