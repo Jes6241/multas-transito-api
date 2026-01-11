@@ -106,6 +106,13 @@ router.post('/', async (req, res) => {
       linea_captura_id,
     } = req.body;
 
+    // ✅ Debug para verificar datos recibidos
+    console.log('📦 Datos recibidos:', JSON.stringify({
+      linea_captura,
+      fecha_vencimiento,
+      linea_captura_id,
+    }, null, 2));
+
     console.log('\n📝 ========================================');
     console.log('📝 Creando nueva multa');
     console.log(`📝 Placa: ${placa}`);
