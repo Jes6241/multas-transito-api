@@ -100,15 +100,20 @@ router.post('/', async (req, res) => {
       fotos,
       firma_agente,
       firma_infractor,
+      // ✅ Campos de línea de captura de Tesorería
+      linea_captura,
+      fecha_vencimiento,
+      linea_captura_id,
     } = req.body;
 
     console.log('\n📝 ========================================');
     console.log('📝 Creando nueva multa');
     console.log(`📝 Placa: ${placa}`);
-    console.log(`� Fundamento: ${fundamento_legal || 'N/A'}`);
-    console.log(`�📷 Fotos: ${fotos?.length || 0}`);
+    console.log(`📝 Fundamento: ${fundamento_legal || 'N/A'}`);
+    console.log(`📷 Fotos: ${fotos?.length || 0}`);
     console.log(`✍️ Firma agente: ${firma_agente ? 'Sí' : 'No'}`);
     console.log(`✍️ Firma infractor: ${firma_infractor ? 'Sí' : 'No'}`);
+    console.log(`🏦 Línea de captura: ${linea_captura || 'Se generará local'}`);
     console.log('📝 ========================================');
 
     const folio = req.body.folio || `MUL-${Date.now().toString(36).toUpperCase()}`;
@@ -147,8 +152,9 @@ router.post('/', async (req, res) => {
         latitud: latitud || null,
         longitud: longitud || null,
         estatus: 'pendiente',
-        linea_captura: `LC${Date.now().toString().slice(-12)}`,
-        fecha_vencimiento: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        // ✅ Usar línea de Tesorería si viene, sino generar local
+        linea_captura: linea_captura || `LC${Date.now().toString().slice(-12)}`,
+        fecha_vencimiento: fecha_vencimiento || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         firma_agente: firma_agente || null,
         firma_infractor: firma_infractor || null,
         fecha_firma: firma_agente ? new Date().toISOString() : null,
@@ -159,6 +165,7 @@ router.post('/', async (req, res) => {
     if (errorMulta) throw errorMulta;
 
     console.log(`✅ Multa creada: ${folio}`);
+    console.log(`🏦 Línea de captura guardada: ${multa.linea_captura}`);
 
     const evidenciasCreadas = [];
     if (fotos && fotos.length > 0) {
@@ -198,6 +205,7 @@ router.post('/', async (req, res) => {
     console.log(`🎉 Multa ${folio} creada exitosamente`);
     console.log(`🎉 Evidencias: ${evidenciasCreadas.length}`);
     console.log(`🎉 Firmada: ${firma_agente ? 'Sí' : 'No'}`);
+    console.log(`🎉 Línea captura: ${multa.linea_captura}`);
     console.log('🎉 ========================================\n');
 
     res.json({
