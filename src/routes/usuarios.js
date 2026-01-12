@@ -2,175 +2,253 @@ const express = require('express');
 const router = express.Router();
 const supabase = require('../config/supabase');
 
-// =============================================
-// ENDPOINTS PARA CIUDADANO
-// =============================================
+// ============================================
+// ENDPOINTS CIUDADANO - CORREGIDOS
+// ============================================
 
-// GET /api/usuarios/:id/vehiculos - Vehículos del usuario
+// 1. GET /api/usuarios/:id/vehiculos - Obtener vehículos del usuario
 router.get('/:id/vehiculos', async (req, res) => {
   try {
     const { id } = req.params;
     
-    // Obtener las placas registradas del usuario
-    const { data: usuarioVehiculos, error: errorUsuario } = await supabase
+    // Primero obtener las placas del usuario
+    const { data: userVehiculos, error: error1 } = await supabase
       .from('usuarios_vehiculos')
-      .select('placa, alias')
+      .select('placa, alias, created_at')
       .eq('usuario_id', id);
-
-    if (errorUsuario) throw errorUsuario;
-
-    if (!usuarioVehiculos || usuarioVehiculos.length === 0) {
+    
+    if (error1) throw error1;
+    
+    if (!userVehiculos || userVehiculos.length === 0) {
       return res.json({ success: true, vehiculos: [] });
     }
-
-    // Obtener info de cada vehículo y contar multas pendientes
-    const vehiculosConMultas = await Promise.all(
-      usuarioVehiculos.map(async (uv) => {
-        // Buscar info del vehículo
-        const { data: vehiculo } = await supabase
-          .from('vehiculos')
-          .select('placa, marca, modelo, anio, color, tipo_vehiculo')
-          .eq('placa', uv.placa)
-          .single();
-
-        // Contar multas pendientes
-        const { count } = await supabase
-          .from('multas')
-          .select('*', { count: 'exact', head: true })
-          .eq('placa', uv.placa)
-          .eq('estatus', 'pendiente');
-
-        return {
-          placa: uv.placa,
-          alias: uv.alias,
-          marca: vehiculo?.marca || null,
-          modelo: vehiculo?.modelo || null,
-          anio: vehiculo?.anio || null,
-          color: vehiculo?.color || null,
-          tipo_vehiculo: vehiculo?.tipo_vehiculo || null,
-          multas_pendientes: count || 0,
-        };
-      })
-    );
-
-    res.json({ success: true, vehiculos: vehiculosConMultas });
+    
+    // Obtener detalles de cada vehículo
+    const placas = userVehiculos.map(v => v.placa);
+    
+    const { data: vehiculos, error: error2 } = await supabase
+      .from('vehiculos')
+      .select('*')
+      .in('placa', placas);
+    
+    if (error2) throw error2;
+    
+    // Contar multas pendientes por placa
+    const { data: multasCount } = await supabase
+      .from('multas')
+      .select('placa')
+      .in('placa', placas)
+      .eq('estatus', 'pendiente');
+    
+    // Combinar datos
+    const resultado = userVehiculos.map(uv => {
+      const vehiculo = vehiculos?.find(v => v.placa === uv.placa) || {};
+      const multasPendientes = multasCount?.filter(m => m.placa === uv.placa).length || 0;
+      
+      return {
+        placa: uv.placa,
+        alias: uv.alias,
+        marca: vehiculo.marca || null,
+        modelo: vehiculo.modelo || null,
+        color: vehiculo.color || null,
+        tipo: vehiculo.tipo || null,
+        anio: vehiculo.anio || null,
+        multas_pendientes: multasPendientes,
+        created_at: uv.created_at
+      };
+    });
+    
+    res.json({ success: true, vehiculos: resultado });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
 });
 
-// POST /api/usuarios/:id/vehiculos - Agregar vehículo
+// 2. POST /api/usuarios/:id/vehiculos - Agregar vehículo
 router.post('/:id/vehiculos', async (req, res) => {
   try {
     const { id } = req.params;
     const { placa, alias } = req.body;
-
+    
+    if (!placa) {
+      return res.status(400).json({ success: false, error: 'La placa es requerida' });
+    }
+    
+    // Verificar si ya está registrado
+    const { data: existe } = await supabase
+      .from('usuarios_vehiculos')
+      .select('placa')
+      .eq('usuario_id', id)
+      .eq('placa', placa.toUpperCase())
+      .single();
+    
+    if (existe) {
+      return res.status(400).json({ success: false, error: 'Este vehículo ya está registrado' });
+    }
+    
+    // Agregar vehículo
     const { data, error } = await supabase
       .from('usuarios_vehiculos')
-      .insert({ usuario_id: id, placa: placa.toUpperCase(), alias })
+      .insert({
+        usuario_id: id,
+        placa: placa.toUpperCase(),
+        alias: alias || null
+      })
       .select()
       .single();
-
-    if (error) {
-      if (error.code === '23505') {
-        return res.status(400).json({ success: false, message: 'Este vehículo ya está registrado' });
-      }
-      throw error;
-    }
-
+    
+    if (error) throw error;
+    
     res.json({ success: true, vehiculo: data });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
 });
 
-// DELETE /api/usuarios/:id/vehiculos/:placa
+// 3. DELETE /api/usuarios/:id/vehiculos/:placa - Eliminar vehículo
 router.delete('/:id/vehiculos/:placa', async (req, res) => {
   try {
     const { id, placa } = req.params;
-
+    
     const { error } = await supabase
       .from('usuarios_vehiculos')
       .delete()
       .eq('usuario_id', id)
       .eq('placa', placa.toUpperCase());
-
+    
     if (error) throw error;
-    res.json({ success: true });
+    
+    res.json({ success: true, message: 'Vehículo eliminado' });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
 });
 
-// GET /api/usuarios/:id/multas - Multas del usuario
+// 4. GET /api/usuarios/:id/multas - Multas del usuario (por sus vehículos)
 router.get('/:id/multas', async (req, res) => {
   try {
     const { id } = req.params;
-
-    // Obtener las placas del usuario
-    const { data: vehiculos } = await supabase
+    
+    // Obtener placas del usuario
+    const { data: userVehiculos } = await supabase
       .from('usuarios_vehiculos')
       .select('placa')
       .eq('usuario_id', id);
-
-    const placas = vehiculos?.map(v => v.placa) || [];
-
-    if (placas.length === 0) {
+    
+    if (!userVehiculos || userVehiculos.length === 0) {
       return res.json({ success: true, multas: [] });
     }
-
+    
+    const placas = userVehiculos.map(v => v.placa);
+    
+    // Obtener multas de esas placas
     const { data: multas, error } = await supabase
       .from('multas')
-      .select('*, vehiculos(placa, marca, modelo, color)')
+      .select('*')
       .in('placa', placas)
       .order('created_at', { ascending: false });
-
+    
     if (error) throw error;
+    
     res.json({ success: true, multas: multas || [] });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
 });
 
-// GET /api/usuarios/:id/pagos - Pagos del usuario
+// 5. GET /api/usuarios/:id/pagos - Historial de pagos
 router.get('/:id/pagos', async (req, res) => {
   try {
     const { id } = req.params;
-
-    const { data: pagos, error } = await supabase
-      .from('pagos')
+    
+    // Obtener placas del usuario
+    const { data: userVehiculos } = await supabase
+      .from('usuarios_vehiculos')
+      .select('placa')
+      .eq('usuario_id', id);
+    
+    if (!userVehiculos || userVehiculos.length === 0) {
+      return res.json({ success: true, pagos: [] });
+    }
+    
+    const placas = userVehiculos.map(v => v.placa);
+    
+    // Obtener multas pagadas de esas placas
+    const { data: multasPagadas, error } = await supabase
+      .from('multas')
       .select('*')
-      .eq('usuario_id', id)
+      .in('placa', placas)
+      .eq('estatus', 'pagada')
       .order('fecha_pago', { ascending: false });
-
+    
     if (error) throw error;
-    res.json({ success: true, pagos: pagos || [] });
+    
+    // Formatear como pagos
+    const pagos = (multasPagadas || []).map(m => ({
+      id: m.id,
+      folio: m.folio,
+      placa: m.placa,
+      monto_original: m.monto,
+      monto_pagado: m.monto_pagado || m.monto,
+      descuento: m.descuento || 0,
+      fecha_pago: m.fecha_pago,
+      metodo_pago: m.metodo_pago || 'No especificado',
+      linea_captura: m.linea_captura
+    }));
+    
+    res.json({ success: true, pagos });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
 });
 
-// GET /api/usuarios/:id/impugnaciones - Impugnaciones del usuario
+// 6. GET /api/usuarios/:id/impugnaciones - Impugnaciones del usuario
 router.get('/:id/impugnaciones', async (req, res) => {
   try {
     const { id } = req.params;
-
+    
+    // Obtener placas del usuario
+    const { data: userVehiculos } = await supabase
+      .from('usuarios_vehiculos')
+      .select('placa')
+      .eq('usuario_id', id);
+    
+    if (!userVehiculos || userVehiculos.length === 0) {
+      return res.json({ success: true, impugnaciones: [] });
+    }
+    
+    const placas = userVehiculos.map(v => v.placa);
+    
+    // Obtener impugnaciones
     const { data: impugnaciones, error } = await supabase
       .from('impugnaciones')
-      .select('*, multas(placa, tipo_infraccion, folio)')
-      .eq('usuario_id', id)
+      .select('*')
+      .in('placa', placas)
       .order('created_at', { ascending: false });
-
+    
     if (error) throw error;
-
-    const formateadas = (impugnaciones || []).map(imp => ({
-      ...imp,
-      placa: imp.multas?.placa,
-      tipo_infraccion: imp.multas?.tipo_infraccion,
-      folio_multa: imp.multas?.folio || imp.folio_multa,
-    }));
-
-    res.json({ success: true, impugnaciones: formateadas });
+    
+    // Agregar info de la multa a cada impugnación
+    const folios = [...new Set((impugnaciones || []).map(i => i.folio_multa).filter(Boolean))];
+    
+    let multasInfo = [];
+    if (folios.length > 0) {
+      const { data } = await supabase
+        .from('multas')
+        .select('folio, tipo_infraccion')
+        .in('folio', folios);
+      multasInfo = data || [];
+    }
+    
+    const resultado = (impugnaciones || []).map(imp => {
+      const multa = multasInfo.find(m => m.folio === imp.folio_multa);
+      return {
+        ...imp,
+        tipo_infraccion: multa?.tipo_infraccion || imp.tipo_infraccion || 'No especificada'
+      };
+    });
+    
+    res.json({ success: true, impugnaciones: resultado });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
