@@ -73,25 +73,41 @@ router.post('/:id/vehiculos', async (req, res) => {
     if (!placa) {
       return res.status(400).json({ success: false, error: 'La placa es requerida' });
     }
+
+    const placaUpper = placa.toUpperCase();
     
-    // Verificar si ya está registrado
+    // Verificar si ya está registrado para este usuario
     const { data: existe } = await supabase
       .from('usuarios_vehiculos')
       .select('placa')
       .eq('usuario_id', id)
-      .eq('placa', placa.toUpperCase())
+      .eq('placa', placaUpper)
       .single();
     
     if (existe) {
       return res.status(400).json({ success: false, error: 'Este vehículo ya está registrado' });
     }
+
+    // Verificar si el vehículo existe en la tabla vehiculos
+    const { data: vehiculoExiste } = await supabase
+      .from('vehiculos')
+      .select('placa')
+      .eq('placa', placaUpper)
+      .single();
+
+    // Si no existe, crear el vehículo
+    if (!vehiculoExiste) {
+      await supabase
+        .from('vehiculos')
+        .insert({ placa: placaUpper });
+    }
     
-    // Agregar vehículo
+    // Agregar relación usuario-vehículo
     const { data, error } = await supabase
       .from('usuarios_vehiculos')
       .insert({
         usuario_id: id,
-        placa: placa.toUpperCase(),
+        placa: placaUpper,
         alias: alias || null
       })
       .select()
