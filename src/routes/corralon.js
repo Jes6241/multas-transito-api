@@ -82,6 +82,64 @@ router.get('/buscar-placa/:placa', async (req, res) => {
   }
 });
 
+// GET /api/corralon/buscar-por-multa/:multaId
+router.get('/buscar-por-multa/:multaId', async (req, res) => {
+  try {
+    const { multaId } = req.params;
+    
+    console.log('🔍 Buscando en corralón por multa_id:', multaId);
+
+    // Buscar registro en corralón que coincida exactamente con esta multa
+    const { data: registro, error } = await supabase
+      .from('corralon')
+      .select(`
+        *,
+        corralones(id, nombre, direccion, capacidad),
+        multas:multa_id(
+          id, folio, monto, monto_final, estatus, linea_captura,
+          vehiculos:vehiculo_id(id, placa, marca, modelo, color, anio)
+        )
+      `)
+      .eq('multa_id', multaId)
+      .neq('estatus', 'liberado')
+      .single();
+
+    if (error && error.code !== 'PGRST116') throw error;
+
+    if (registro) {
+      // Calcular días de estancia
+      const fechaIngreso = new Date(registro.fecha_ingreso);
+      const hoy = new Date();
+      const diasEstancia = Math.max(1, Math.ceil((hoy - fechaIngreso) / (1000 * 60 * 60 * 24)));
+
+      const COSTO_GRUA = 1500;
+      const COSTO_PENSION_DIARIA = 180;
+
+      console.log('✅ Multa tiene vehículo en corralón:', registro.folio_remision);
+
+      res.json({
+        success: true,
+        vehiculo: {
+          ...registro,
+          multa: registro.multas,
+          costo_grua: COSTO_GRUA,
+          costo_pension: COSTO_PENSION_DIARIA,
+          dias_estancia: diasEstancia,
+        }
+      });
+    } else {
+      console.log('ℹ️ Esta multa no tiene vehículo en corralón');
+      res.json({
+        success: false,
+        message: 'Esta multa no tiene vehículo en corralón'
+      });
+    }
+  } catch (error) {
+    console.error('❌ Error buscando por multa_id:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // GET /api/corralon
 router.get('/', async (req, res) => {
   try {
