@@ -29,7 +29,7 @@ router.get('/buscar-placa/:placa', async (req, res) => {
       .from('corralon')
       .select(`
         *,
-        corralones(id, nombre, direccion, telefono, capacidad),
+        corralones(id, nombre, direccion, capacidad),
         multas:multa_id(
           id, folio, monto, monto_final, estatus, linea_captura,
           vehiculos:vehiculo_id(id, placa, marca, modelo, color, año)
