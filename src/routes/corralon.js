@@ -32,7 +32,7 @@ router.get('/buscar-placa/:placa', async (req, res) => {
         corralones(id, nombre, direccion, capacidad),
         multas:multa_id(
           id, folio, monto, monto_final, estatus, linea_captura,
-          vehiculos:vehiculo_id(id, placa, marca, modelo, color, anio)
+          vehiculos:vehiculo_id(id, placa, marca, modelo, color,anio)
         )
       `)
       .neq('estatus', 'liberado')
@@ -92,6 +92,61 @@ router.get('/', async (req, res) => {
     if (error) throw error;
     res.json({ success: true, total: vehiculos?.length || 0, vehiculos: vehiculos || [] });
   } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// PATCH /api/corralon/:id/pago-completado
+router.patch('/:id/pago-completado', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { referencia_pago, monto_pagado, incluye_multa, incluye_grua, incluye_pension, dias_pension } = req.body;
+
+    console.log('\n💳 ========================================');
+    console.log('💳 Pago de corralón completado');
+    console.log(`💳 ID: ${id}`);
+    console.log(`💳 Referencia: ${referencia_pago}`);
+    console.log(`💳 Monto: $${monto_pagado}`);
+    console.log('💳 ========================================');
+
+    const { data: registro, error: errorGet } = await supabase
+      .from('corralon')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (errorGet || !registro) {
+      return res.status(404).json({ success: false, error: 'Registro no encontrado' });
+    }
+
+    // Actualizar estado a listo_liberar
+    const { error: errorUpdate } = await supabase
+      .from('corralon')
+      .update({
+        estatus: 'listo_liberar',
+        pago_referencia: referencia_pago,
+        pago_monto: monto_pagado,
+        pago_fecha: new Date().toISOString(),
+        pago_incluye_multa: incluye_multa,
+        pago_incluye_grua: incluye_grua,
+        pago_incluye_pension: incluye_pension,
+        pago_dias_pension: dias_pension,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id);
+
+    if (errorUpdate) throw errorUpdate;
+
+    console.log('✅ Vehículo listo para liberar');
+    console.log(`   Folio: ${registro.folio_remision}`);
+
+    res.json({
+      success: true,
+      message: 'Pago registrado. Vehículo listo para liberar.',
+      folio_remision: registro.folio_remision,
+    });
+  } catch (error) {
+    console.error('❌ Error:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
