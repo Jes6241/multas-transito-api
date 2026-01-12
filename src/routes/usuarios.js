@@ -11,32 +11,43 @@ router.get('/:id/vehiculos', async (req, res) => {
   try {
     const { id } = req.params;
     
-    const { data, error } = await supabase
+    // Obtener las placas registradas del usuario
+    const { data: usuarioVehiculos, error: errorUsuario } = await supabase
       .from('usuarios_vehiculos')
-      .select(`
-        placa,
-        alias,
-        vehiculos (
-          placa, marca, modelo, anio, color, tipo_vehiculo
-        )
-      `)
+      .select('placa, alias')
       .eq('usuario_id', id);
 
-    if (error) throw error;
+    if (errorUsuario) throw errorUsuario;
 
-    // Contar multas pendientes por cada vehículo
+    if (!usuarioVehiculos || usuarioVehiculos.length === 0) {
+      return res.json({ success: true, vehiculos: [] });
+    }
+
+    // Obtener info de cada vehículo y contar multas pendientes
     const vehiculosConMultas = await Promise.all(
-      (data || []).map(async (v) => {
+      usuarioVehiculos.map(async (uv) => {
+        // Buscar info del vehículo
+        const { data: vehiculo } = await supabase
+          .from('vehiculos')
+          .select('placa, marca, modelo, anio, color, tipo_vehiculo')
+          .eq('placa', uv.placa)
+          .single();
+
+        // Contar multas pendientes
         const { count } = await supabase
           .from('multas')
           .select('*', { count: 'exact', head: true })
-          .eq('placa', v.placa)
+          .eq('placa', uv.placa)
           .eq('estatus', 'pendiente');
 
         return {
-          placa: v.placa,
-          alias: v.alias,
-          ...v.vehiculos,
+          placa: uv.placa,
+          alias: uv.alias,
+          marca: vehiculo?.marca || null,
+          modelo: vehiculo?.modelo || null,
+          anio: vehiculo?.anio || null,
+          color: vehiculo?.color || null,
+          tipo_vehiculo: vehiculo?.tipo_vehiculo || null,
           multas_pendientes: count || 0,
         };
       })
