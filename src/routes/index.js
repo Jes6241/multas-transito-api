@@ -10,6 +10,7 @@ const solicitudesGruaRoutes = require('./solicitudesGrua');
 const corralonRoutes = require('./corralon');
 const vehiculosRoutes = require('./vehiculos');
 const adminRoutes = require('./admin');
+const usuariosRoutes = require('./usuarios');
 
 // Montar rutas
 router.use('/auth', authRoutes);
@@ -21,5 +22,6 @@ router.use('/corralon', corralonRoutes);
 router.use('/corralones', corralonRoutes); // Alias para catálogo
 router.use('/vehiculos', vehiculosRoutes);
 router.use('/admin', adminRoutes);
+router.use('/usuarios', usuariosRoutes);
 
 module.exports = router;

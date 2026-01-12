@@ -32,6 +32,12 @@ app.get('/', (req, res) => {
       corralones: ['/api/corralones/catalogo'],
       vehiculos: ['/api/vehiculos/:placa', '/api/vehiculos/:placa/historial'],
       admin: ['/api/admin/stats'],
+      usuarios: [
+        '/api/usuarios/:id/vehiculos',
+        '/api/usuarios/:id/multas',
+        '/api/usuarios/:id/pagos',
+        '/api/usuarios/:id/impugnaciones'
+      ],
     },
   });
 });
