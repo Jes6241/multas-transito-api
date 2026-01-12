@@ -267,4 +267,37 @@ router.patch('/:id/firmas', async (req, res) => {
   }
 });
 
+// PUT /api/multas/:id - Actualizar una multa
+router.put('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { estatus, fecha_pago, metodo_pago, monto_pagado, linea_captura, vigencia_linea_captura, linea_captura_id, monto_final } = req.body;
+    
+    // Construir objeto de actualización solo con campos proporcionados
+    const actualizacion = {};
+    if (estatus !== undefined) actualizacion.estatus = estatus;
+    if (fecha_pago !== undefined) actualizacion.fecha_pago = fecha_pago;
+    if (metodo_pago !== undefined) actualizacion.metodo_pago = metodo_pago;
+    if (monto_pagado !== undefined) actualizacion.monto_pagado = monto_pagado;
+    if (linea_captura !== undefined) actualizacion.linea_captura = linea_captura;
+    if (vigencia_linea_captura !== undefined) actualizacion.vigencia_linea_captura = vigencia_linea_captura;
+    if (linea_captura_id !== undefined) actualizacion.linea_captura_id = linea_captura_id;
+    if (monto_final !== undefined) actualizacion.monto_final = monto_final;
+    
+    const { data, error } = await supabase
+      .from('multas')
+      .update(actualizacion)
+      .eq('id', id)
+      .select()
+      .single();
+    
+    if (error) throw error;
+    
+    res.json({ success: true, multa: data });
+  } catch (error) {
+    console.error('Error actualizando multa:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 module.exports = router;
