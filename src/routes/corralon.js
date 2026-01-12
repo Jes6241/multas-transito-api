@@ -17,6 +17,71 @@ router.get('/catalogo', async (req, res) => {
   }
 });
 
+// GET /api/corralon/buscar-placa/:placa
+router.get('/buscar-placa/:placa', async (req, res) => {
+  try {
+    const { placa } = req.params;
+    
+    console.log('🔍 Buscando vehículo en corralón por placa:', placa);
+
+    // Buscar vehículos en corralón que NO estén liberados
+    const { data: registros, error } = await supabase
+      .from('corralon')
+      .select(`
+        *,
+        corralones(id, nombre, direccion, telefono, capacidad),
+        multas:multa_id(
+          id, folio, monto, monto_final, estatus, linea_captura,
+          vehiculos:vehiculo_id(id, placa, marca, modelo, color, año)
+        )
+      `)
+      .neq('estatus', 'liberado')
+      .order('fecha_ingreso', { ascending: false });
+
+    if (error) throw error;
+
+    // Filtrar por placa del vehículo asociado a la multa
+    const vehiculoEncontrado = registros?.find(r => 
+      r.multas?.vehiculos?.placa?.toUpperCase() === placa.toUpperCase()
+    );
+
+    if (vehiculoEncontrado) {
+      // Calcular días de estancia
+      const fechaIngreso = new Date(vehiculoEncontrado.fecha_ingreso);
+      const hoy = new Date();
+      const diasEstancia = Math.max(1, Math.ceil((hoy - fechaIngreso) / (1000 * 60 * 60 * 24)));
+
+      // Tarifas (puedes moverlas a una tabla de configuración)
+      const COSTO_GRUA = 1500;
+      const COSTO_PENSION_DIARIA = 180;
+
+      console.log('✅ Vehículo encontrado:', vehiculoEncontrado.folio_remision);
+      console.log(`   Placa: ${placa}`);
+      console.log(`   Días en corralón: ${diasEstancia}`);
+
+      res.json({
+        success: true,
+        vehiculo: {
+          ...vehiculoEncontrado,
+          multa: vehiculoEncontrado.multas,
+          costo_grua: COSTO_GRUA,
+          costo_pension: COSTO_PENSION_DIARIA,
+          dias_estancia: diasEstancia,
+        }
+      });
+    } else {
+      console.log('ℹ️ No se encontró vehículo con placa:', placa);
+      res.json({
+        success: false,
+        message: 'Vehículo no encontrado en corralón'
+      });
+    }
+  } catch (error) {
+    console.error('❌ Error buscando por placa:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // GET /api/corralon
 router.get('/', async (req, res) => {
   try {
