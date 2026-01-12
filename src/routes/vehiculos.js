@@ -21,6 +21,75 @@ router.get('/:placa', async (req, res) => {
   }
 });
 
+// PUT /api/vehiculos/:placa - Actualizar o crear vehículo
+router.put('/:placa', async (req, res) => {
+  try {
+    const { placa } = req.params;
+    const { marca, modelo, anio, color, numero_serie, tipo_vehiculo } = req.body;
+
+    // Buscar si el vehículo existe
+    const { data: vehiculoExistente } = await supabase
+      .from('vehiculos')
+      .select('*')
+      .eq('placa', placa.toUpperCase())
+      .single();
+
+    if (vehiculoExistente) {
+      // Actualizar vehículo existente
+      const { data, error } = await supabase
+        .from('vehiculos')
+        .update({
+          marca: marca || vehiculoExistente.marca,
+          modelo: modelo || vehiculoExistente.modelo,
+          anio: anio || vehiculoExistente.anio,
+          color: color || vehiculoExistente.color,
+          numero_serie: numero_serie || vehiculoExistente.numero_serie,
+          tipo_vehiculo: tipo_vehiculo || vehiculoExistente.tipo_vehiculo,
+        })
+        .eq('placa', placa.toUpperCase())
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      res.json({ 
+        success: true, 
+        message: 'Vehículo actualizado',
+        vehiculo: data 
+      });
+    } else {
+      // Crear nuevo vehículo
+      const { data, error } = await supabase
+        .from('vehiculos')
+        .insert({
+          placa: placa.toUpperCase(),
+          marca,
+          modelo,
+          anio,
+          color,
+          numero_serie,
+          tipo_vehiculo: tipo_vehiculo || 'automovil',
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      res.json({ 
+        success: true, 
+        message: 'Vehículo creado',
+        vehiculo: data 
+      });
+    }
+  } catch (error) {
+    console.error('Error actualizando vehículo:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: error.message 
+    });
+  }
+});
+
 // GET /api/vehiculos/:placa/historial
 router.get('/:placa/historial', async (req, res) => {
   try {
