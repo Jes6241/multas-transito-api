@@ -32,7 +32,7 @@ router.get('/buscar-placa/:placa', async (req, res) => {
         corralones(id, nombre, direccion, capacidad),
         multas:multa_id(
           id, folio, monto, monto_final, estatus, linea_captura,
-          vehiculos:vehiculo_id(id, placa, marca, modelo, color, año)
+          vehiculos:vehiculo_id(id, placa, marca, modelo, color, anio)
         )
       `)
       .neq('estatus', 'liberado')
