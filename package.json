@@ -1,18 +1,18 @@
 {
-  "name":  "multas-transito-api",
+  "name": "multas-transito-api",
   "version": "1.0.0",
   "description": "API para sistema de multas de tránsito",
   "main": "src/app.js",
   "scripts": {
-    "start": "node src/app. js",
+    "start": "node src/app.js",
     "dev": "node --watch src/app.js"
   },
   "engines": {
     "node": ">=18.0.0"
   },
   "dependencies": {
-    "@supabase/supabase-js":  "^2.39.0",
-    "cors":  "^2.8.5",
+    "@supabase/supabase-js": "^2.39.0",
+    "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^4.18.2"
   }
